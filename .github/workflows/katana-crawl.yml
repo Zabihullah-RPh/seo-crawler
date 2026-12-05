@@ -1,0 +1,62 @@
+name: Katana URL Crawl
+
+on:
+  push:
+    branches:
+      - katana-crawl-2026-12-05
+    paths:
+      - katana-targets.txt
+
+permissions:
+  contents: read
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.x'
+
+      - name: Install Katana
+        run: |
+          CGO_ENABLED=1 go install github.com/projectdiscovery/katana/cmd/katana@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          katana -version
+
+      - name: Crawl supplied URLs
+        run: |
+          katana -list katana-targets.txt \
+            -d 3 \
+            -jc \
+            -kf robotstxt,sitemapxml \
+            -fs fqdn \
+            -rl 5 \
+            -c 5 \
+            -p 1 \
+            -ct 3m \
+            -jsonl \
+            -o katana-results.jsonl \
+            -silent
+
+          echo "Total endpoints collected: $(wc -l < katana-results.jsonl)"
+          for host in qrsaudit.com irononpatchescanada.ca roofersvancouverwa.us; do
+            count=$(grep -c "$host" katana-results.jsonl || true)
+            echo "$host: $count endpoints"
+          done
+
+      - name: Upload crawl results
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: katana-results-${{ github.run_id }}
+          path: |
+            katana-targets.txt
+            katana-results.jsonl
+          if-no-files-found: warn
+          retention-days: 7
