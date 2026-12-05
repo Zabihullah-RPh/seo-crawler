@@ -35,7 +35,7 @@ jobs:
           katana -list katana-targets.txt \
             -d 3 \
             -jc \
-            -kf robotstxt,sitemapxml \
+            -kf all \
             -fs fqdn \
             -rl 5 \
             -c 5 \
