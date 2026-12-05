@@ -1,1 +1,1 @@
-Retry trigger for the three-target Katana crawl.
+Retry trigger for the three-target Katana crawl (attempt 3).
